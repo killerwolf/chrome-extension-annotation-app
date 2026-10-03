@@ -1,0 +1,63 @@
+# Publishes docs/ to GitHub Pages on every push to main that touches it.
+#
+# Mirrors killerwolf/chrome-extension-infinite-scroll's gh-pages.yml — same repo owner
+# hosts several project pages this way, all served under h4md1.fr because the user site
+# (killerwolf.github.io) carries that CNAME. Each project page is therefore reachable at
+# h4md1.fr/<repo-slug>/, which is why the canonical and og: URLs in docs/index.html point
+# there and not at killerwolf.github.io. Keep the two workflows in sync if one changes.
+#
+# GitHub Pages for this repo is already configured with Source = GitHub Actions, so there
+# is no manual Settings step to repeat here.
+
+name: Deploy landing page
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - ".github/workflows/gh-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# The site is only ever the newest commit, so a queued run can be dropped — but
+# never one that is mid-deploy.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Stage the publishable site files
+        run: |
+          mkdir -p _site
+          rsync -a docs/ _site/
+          # Without .nojekyll, Pages runs Jekyll and drops files starting with "_".
+          touch _site/.nojekyll
+          echo "Publishing:"
+          ls -A _site
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
