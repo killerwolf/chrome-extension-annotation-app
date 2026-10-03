@@ -1,8 +1,35 @@
 {
-  "name": "hello-world-side-panel",
+  "name": "chrome-extension-annotation-app",
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "description": "Chrome extension that keeps a note attached to the web page you are reading, in a side panel that syncs across your devices.",
+  "keywords": [
+    "chrome-extension",
+    "manifest-v3",
+    "side-panel",
+    "annotations",
+    "notes",
+    "bookmarks",
+    "web-clipping",
+    "productivity",
+    "react",
+    "typescript",
+    "tailwindcss"
+  ],
+  "homepage": "https://h4md1.fr/chrome-extension-annotation-app/",
+  "bugs": {
+    "url": "https://github.com/killerwolf/chrome-extension-annotation-app/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/killerwolf/chrome-extension-annotation-app.git"
+  },
+  "license": "MIT",
+  "author": "Hamdi LAADHARI",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -13,16 +40,11 @@
     "@radix-ui/react-icons": "^1.3.0",
     "@radix-ui/react-slot": "^1.1.0",
     "@radix-ui/react-toast": "^1.2.2",
-    "@types/slate": "^0.47.16",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.344.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "shadcn": "^2.1.0",
-    "slate": "^0.110.2",
-    "slate-history": "^0.109.0",
-    "slate-react": "^0.110.2",
     "tailwind-merge": "^2.5.4",
     "tailwindcss-animate": "^1.0.7"
   },

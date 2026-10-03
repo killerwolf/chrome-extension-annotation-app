@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Annotation App",
-  "version": "1.0",
-  "description": "Annotate web pages and sync annotations across devices.",
+  "short_name": "Annotation",
+  "version": "1.0.0",
+  "description": "Keeps a note attached to the web page you are reading. Open the side panel, type, and it stays with that page.",
+  "homepage_url": "https://h4md1.fr/chrome-extension-annotation-app/",
   "permissions": [
     "storage",
     "activeTab",
-    "scripting",
-    "identity",
     "sidePanel",
     "tabs"
   ],
@@ -20,8 +20,12 @@
   "background": {
     "service_worker": "service-worker.js"
   },
-  "oauth2": {
-    "client_id": "YOUR_GOOGLE_CLIENT_ID",
-    "scopes": ["profile", "email"]
+  "icons": {
+    "16": "images/icon-16.png",
+    "24": "images/icon-24.png",
+    "32": "images/icon-32.png",
+    "48": "images/icon-48.png",
+    "64": "images/icon-64.png",
+    "128": "images/icon-128.png"
   }
 }
