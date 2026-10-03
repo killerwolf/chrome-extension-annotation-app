@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Annotation App — a note attached to the page you're reading</title>
+    <meta
+      name="description"
+      content="A Chrome extension that keeps a note attached to the web page you're reading, in a side panel that syncs across your devices."
+    />
+    <!-- Absolute URLs, not relative ones: a relative og:image resolves against whatever host
+     happens to serve the page, so pasting the link into Slack or iMessage would silently
+     render a broken preview. -->
+    <link rel="canonical" href="https://h4md1.fr/chrome-extension-annotation-app/" />
+    <link rel="icon" href="icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Annotation App" />
+    <meta property="og:title" content="Annotation App — a note attached to the page you're reading" />
+    <meta
+      property="og:description"
+      content="A Chrome extension that keeps a note attached to the web page you're reading, in a side panel that syncs across your devices."
+    />
+    <meta property="og:url" content="https://h4md1.fr/chrome-extension-annotation-app/" />
+    <meta property="og:image" content="https://h4md1.fr/chrome-extension-annotation-app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Annotation App — a note attached to the page you're reading" />
+    <meta
+      name="twitter:description"
+      content="A Chrome extension that keeps a note attached to the web page you're reading, in a side panel that syncs across your devices."
+    />
+    <meta name="twitter:image" content="https://h4md1.fr/chrome-extension-annotation-app/og-image.png" />
+
+    <style>
+      :root {
+        --bg: #0b0c0e;
+        --bg-raised: #141517;
+        --fg: #f5f6f7;
+        --fg-dim: #a8adb4;
+        --border: #24262a;
+        --accent: #4285f4;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #ffffff;
+          --bg-raised: #f6f7f8;
+          --fg: #16181b;
+          --fg-dim: #565c66;
+          --border: #e4e6e9;
+        }
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        line-height: 1.5;
+      }
+      a { color: inherit; }
+      code {
+        font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 0.9em;
+        background: var(--bg-raised);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 2px 6px;
+      }
+      pre {
+        background: var(--bg-raised);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 20px;
+        overflow-x: auto;
+        margin: 16px 0 8px;
+      }
+      pre code { background: none; border: none; padding: 0; font-size: 14px; }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+      header.site {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 28px 0;
+      }
+      .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; }
+      .brand img {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        background: #ffffff;
+        padding: 3px;
+      }
+      .site nav { display: flex; gap: 24px; font-size: 15px; }
+      .site nav a { color: var(--fg-dim); text-decoration: none; }
+      .site nav a:hover { color: var(--fg); }
+
+      .hero { padding: 72px 0 40px; text-align: center; }
+      /* The artwork is pure black, so on a dark page it needs a light plate behind
+         it or it disappears entirely. In light mode the plate is invisible. */
+      .hero .icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 18px;
+        margin-bottom: 28px;
+        background: #ffffff;
+        border: 1px solid var(--border);
+        padding: 8px;
+      }
+      @media (prefers-color-scheme: light) {
+        .hero .icon { background: var(--bg-raised); }
+      }
+      .hero h1 {
+        font-size: clamp(32px, 5vw, 52px);
+        line-height: 1.08;
+        letter-spacing: -0.03em;
+        font-weight: 800;
+        margin-bottom: 20px;
+      }
+      .hero .tagline {
+        font-size: clamp(17px, 2.4vw, 21px);
+        color: var(--fg-dim);
+        max-width: 46ch;
+        margin: 0 auto 16px;
+      }
+      .hero .sub {
+        font-size: 15px;
+        color: var(--fg-dim);
+        margin: 0 auto 36px;
+        max-width: 52ch;
+      }
+      .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 13px 26px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 15px;
+        text-decoration: none;
+        border: 1px solid transparent;
+      }
+      .btn-primary { background: var(--accent); color: #ffffff; }
+      .btn-primary:hover { filter: brightness(1.08); }
+      .btn-secondary { background: transparent; color: var(--fg); border-color: var(--border); }
+      .btn-secondary:hover { border-color: var(--fg-dim); }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--fg-dim);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 6px 14px;
+        margin-top: 22px;
+      }
+      .status .dot { width: 7px; height: 7px; border-radius: 50%; background: #f5a623; }
+
+      section.block { padding: 40px 0; }
+      h2 {
+        font-size: 24px;
+        letter-spacing: -0.02em;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      .block > p.lede { color: var(--fg-dim); margin-bottom: 24px; max-width: 60ch; }
+
+      .features {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        padding: 24px 0;
+      }
+      .feature {
+        background: var(--bg-raised);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+      }
+      .feature .emoji { font-size: 26px; margin-bottom: 12px; display: block; }
+      .feature h3 { font-size: 16px; margin-bottom: 8px; }
+      .feature p { font-size: 14px; color: var(--fg-dim); }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+      th { color: var(--fg-dim); font-weight: 600; font-size: 13px; }
+      td:first-child { white-space: nowrap; }
+
+      .note {
+        background: var(--bg-raised);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--accent);
+        border-radius: 0 12px 12px 0;
+        padding: 16px 20px;
+        color: var(--fg-dim);
+        font-size: 14px;
+        margin-top: 20px;
+      }
+      .note strong { color: var(--fg); }
+
+      .steps { counter-reset: step; list-style: none; padding: 0; }
+      .steps li {
+        counter-increment: step;
+        position: relative;
+        padding: 0 0 18px 44px;
+        color: var(--fg-dim);
+        font-size: 15px;
+      }
+      .steps li::before {
+        content: counter(step);
+        position: absolute;
+        left: 0;
+        top: -2px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--bg-raised);
+        border: 1px solid var(--border);
+        color: var(--fg);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .steps li strong { color: var(--fg); }
+
+      .pill-row { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px 0 0; }
+      .pill {
+        font-size: 13px;
+        color: var(--fg-dim);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 5px 13px;
+      }
+
+      footer.site {
+        border-top: 1px solid var(--border);
+        padding: 32px 0 48px;
+        margin-top: 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-size: 14px;
+        color: var(--fg-dim);
+      }
+      footer.site a { text-decoration: none; }
+      footer.site a:hover { color: var(--fg); }
+      footer.site .links { display: flex; gap: 20px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="site">
+        <div class="brand">
+          <img src="icon.png" alt="" />
+          Annotation App
+        </div>
+        <nav>
+          <a href="https://github.com/killerwolf/chrome-extension-annotation-app">GitHub</a>
+          <a href="https://github.com/killerwolf/chrome-extension-annotation-app#readme">Docs</a>
+        </nav>
+      </header>
+
+      <section class="hero">
+        <img class="icon" src="icon.png" alt="" />
+        <h1>A note attached to the page you're reading.</h1>
+        <p class="tagline">
+          A Chrome extension that keeps one note per web page, in a side panel that
+          syncs across your devices.
+        </p>
+        <p class="sub">
+          Open the panel next to any article, doc, or recipe and type. Switch tabs, come
+          back later — the note is still attached to that exact URL.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/killerwolf/chrome-extension-annotation-app#install-from-source">Install from source</a>
+          <a class="btn btn-secondary" href="https://github.com/killerwolf/chrome-extension-annotation-app">View on GitHub</a>
+        </div>
+        <div class="status">
+          <span class="dot"></span>
+          Not on the Chrome Web Store yet — install it unpacked, it takes about a minute
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>What it does</h2>
+        <p class="lede">
+          A note is stored under the key <code>annotation-&lt;url&gt;</code> in
+          <code>chrome.storage.sync</code>. That single decision is the whole product.
+        </p>
+        <div class="features">
+          <div class="feature">
+            <span class="emoji">📌</span>
+            <h3>Attached to the page</h3>
+            <p>
+              The note belongs to the URL you were reading, not to a global notepad.
+              Revisit the page and your note is already there.
+            </p>
+          </div>
+          <div class="feature">
+            <span class="emoji">🔁</span>
+            <h3>Syncs on its own</h3>
+            <p>
+              Storage is <code>chrome.storage.sync</code>, so notes follow you between
+              machines. No account, no server, no extension of ours in the middle.
+            </p>
+          </div>
+          <div class="feature">
+            <span class="emoji">✅</span>
+            <h3>Knows before you click</h3>
+            <p>
+              The toolbar tooltip flips between "Annotation present" and "No annotation"
+              as you browse, so you know which pages are worth returning to.
+            </p>
+          </div>
+          <div class="feature">
+            <span class="emoji">🔒</span>
+            <h3>Nothing leaves the browser</h3>
+            <p>
+              No backend, no analytics, no telemetry. The extension makes no network
+              requests at all.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>Is this the right tool for you?</h2>
+        <p class="lede">Better to know the limits before you install.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>You'll like it if&hellip;</th>
+              <th>Skip it if&hellip;</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>You re-read the same docs and want to recall what you thought last time.</td>
+              <td>
+                You expect <strong>highlights on the page</strong>. Despite the name, this
+                does not mark up the page — it stores a note about the URL.
+              </td>
+            </tr>
+            <tr>
+              <td>You keep a "to think about" list tied to specific sources.</td>
+              <td>You want tags, search, folders, or export. Notes are plain text per URL.</td>
+            </tr>
+            <tr>
+              <td>You want notes to follow you between machines without running anything.</td>
+              <td>
+                You need more than ~8 KB per page — that's
+                <code>storage.sync</code>'s per-item limit and it fails silently.
+              </td>
+            </tr>
+            <tr>
+              <td>You'd rather run no server at all.</td>
+              <td>You're on Firefox. This targets Chrome and other Chromium browsers.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="note">
+          <strong>One gotcha worth knowing:</strong> the URL is the key verbatim, so
+          <code>example.com/post?id=1</code> and <code>example.com/post?id=2</code> are two
+          different notes — and so are two URLs differing only by <code>#section</code>.
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>Install</h2>
+        <p class="lede">Requires Node.js 20 or newer and a Chromium-based browser.</p>
+        <pre><code>git clone https://github.com/killerwolf/chrome-extension-annotation-app.git
+cd chrome-extension-annotation-app
+npm install
+npm run build</code></pre>
+        <ol class="steps">
+          <li>Open <code>chrome://extensions</code> by typing it in Chrome's address bar.</li>
+          <li>Enable <strong>Developer mode</strong> in the top right.</li>
+          <li>Click <strong>Load unpacked</strong> and choose the <strong><code>dist</code></strong> folder.</li>
+          <li>Click the toolbar icon — the side panel opens next to whatever you're reading.</li>
+        </ol>
+      </section>
+
+      <section class="block">
+        <h2>Privacy and permissions</h2>
+        <p class="lede">
+          Chrome shows these at install time. This extension asks for four, and every one
+          is actually used.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Permission</th>
+              <th>Why it's needed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>storage</code></td>
+              <td>Saving and reading your notes. The core of the extension.</td>
+            </tr>
+            <tr>
+              <td><code>tabs</code></td>
+              <td>Knowing which URL is active, so the panel shows the note for that page.</td>
+            </tr>
+            <tr>
+              <td><code>activeTab</code></td>
+              <td>The same, granted only when you actually open the panel.</td>
+            </tr>
+            <tr>
+              <td><code>sidePanel</code></td>
+              <td>Opening the panel from the toolbar button.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="note">
+          Earlier versions also requested <code>scripting</code>, <code>identity</code> and
+          <code>notifications</code>. None of them were ever called — they only made the
+          install warning scarier. They're gone.
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>Under the hood</h2>
+        <p class="lede">Small on purpose, and open to contributions.</p>
+        <div class="pill-row">
+          <span class="pill">React 18</span>
+          <span class="pill">TypeScript</span>
+          <span class="pill">Vite 5</span>
+          <span class="pill">Tailwind CSS</span>
+          <span class="pill">Manifest V3</span>
+          <span class="pill">54 kB gzipped</span>
+          <span class="pill">MIT</span>
+        </div>
+        <div class="note">
+          The bundle is about 54 kB gzipped because there is no backend and no runtime
+          dependencies to speak of — the whole thing is one React component, a service
+          worker, and a manifest.
+        </div>
+      </section>
+
+      <footer class="site">
+        <div>Annotation App — MIT licensed, by Hamdi LAADHARI</div>
+        <div class="links">
+          <a href="https://github.com/killerwolf/chrome-extension-annotation-app">GitHub</a>
+          <a href="https://github.com/killerwolf/chrome-extension-annotation-app/blob/main/LICENSE">MIT License</a>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
