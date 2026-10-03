@@ -9,7 +9,8 @@ export default defineConfig({
     copy({
       targets: [
         { src: 'src/service-worker.js', dest: 'dist' },
-        { src: 'manifest.json', dest: 'dist' }
+        { src: 'manifest.json', dest: 'dist' },
+        { src: 'images/*', dest: 'dist/images' }
       ],
       hook: 'writeBundle'
     })

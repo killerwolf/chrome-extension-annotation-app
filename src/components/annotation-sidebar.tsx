@@ -17,8 +17,9 @@ export function AnnotationSidebarComponent() {
         if (tabs && tabs.length > 0) {
           const url = tabs[0].url || '';
           setCurrentURL(url);
-          const storedText = localStorage.getItem(`annotation-${url}`);
-          setText(storedText || '');
+          chrome.storage.sync.get([`annotation-${url}`], (result) => {
+            setText(result[`annotation-${url}`] || '');
+          });
         }
       } catch (error) {
         console.error('Error querying tabs:', error);
@@ -43,7 +44,7 @@ export function AnnotationSidebarComponent() {
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newText = e.target.value;
     setText(newText);
-    localStorage.setItem(`annotation-${currentURL}`, newText);
+    chrome.storage.sync.set({ [`annotation-${currentURL}`]: newText });
     setMessage('Notes saved!');
     setTimeout(() => setMessage(''), 2000);
   };
